@@ -1371,6 +1371,15 @@ function vAssegnazioni(){
     const num=nA===null||Number(r.numeroDesiderato)===nA
       ||(p&&p.divisaId&&Number(S.divise[p.divisaId].numero)===nA);
     return(!S.ui.aTeam||(a&&a.squadra===S.ui.aTeam))&&(!S.ui.aEsito||(p&&p.esito===S.ui.aEsito))&&(!S.ui.aArt||r.articolo===S.ui.aArt)&&(!q||norm(fullName(a)).includes(q))&&num});
+  // Le vendite non ancora pagate restano qui, come le richieste aperte, finche'
+  // non si segna l'incasso (Andrea, 04/12/2026: «un po' come le richieste che
+  // restano finche' non si clicca su consegnata»). Valgono gli stessi filtri;
+  // il numero di maglia e gli esiti delle richieste le nascondono.
+  const aperteTutte=vendite().filter(v=>!incassata(v));
+  const vend=aperteTutte.filter(v=>{const a=v.atletaId?S.atlete[v.atletaId]:null;
+    return (!S.ui.aEsito||S.ui.aEsito==='DAINC')&&nA===null&&(!S.ui.aTeam||(a&&a.squadra===S.ui.aTeam))
+      &&(!S.ui.aArt||v.righe.some(r=>r.articolo===S.ui.aArt))&&(!q||norm(chiVendita(v)).includes(q))});
+  if(S.ui.aEsito==='DAINC')ids=[];
   const all=Object.values(D.prop);const c={OK:0,MANCA:0,ESCLUSA:0};all.forEach(p=>c[p.esito]++);
   const miss={};for(const rid of D.order){const p=D.prop[rid];if(p.esito!=='MANCA')continue;const r=S.richieste[rid];const k=`${r.articolo}|${r.taglia}|${D.conNumero(r.articolo)?D.modelloPer(r):''}`;miss[k]=(miss[k]||0)+1}
   const arts=[...new Set(Object.values(S.richieste).map(r=>r.articolo))].sort(perNome);
@@ -1391,7 +1400,7 @@ function vAssegnazioni(){
     <button type="button" id="t_assTab_richieste" data-act="assTab" data-v="richieste" aria-pressed="${!ordinare}">Richieste</button>
     <button type="button" id="t_assTab_ordinare" data-act="assTab" data-v="ordinare" aria-pressed="${ordinare}">Da ordinare${pezzi?' · '+pezzi:''}</button></div>
 </div>
-  <div class="stats"><div class="stat ok"><b>${c.OK}</b><span>pronte da consegnare</span></div><div class="stat bad"><b>${c.MANCA}</b><span>da ordinare</span></div><div class="stat"><b>${c.ESCLUSA}</b><span>escluse</span></div></div>`;
+  <div class="stats"><div class="stat ok"><b>${c.OK}</b><span>pronte da consegnare</span></div><div class="stat bad"><b>${c.MANCA}</b><span>da ordinare</span></div><div class="stat"><b>${c.ESCLUSA}</b><span>escluse</span></div>${aperteTutte.length?`<div class="stat bad"><b>${aperteTutte.length}</b><span>${aperteTutte.length===1?'vendita':'vendite'} da incassare · ${esc(euro(totaleDaIncassare()))}</span></div>`:''}</div>`;
   if(ordinare){
     const spOrd=legenda(`<p>Il fabbisogno da ordinare al fornitore: i pezzi necessari per coprire le richieste aperte, per articolo e per taglia, tolti quelli già ordinati. All'arrivo della merce i pezzi si registrano in Magazzino → Materiale, selezionando la riga dell'articolo e scegliendo <b>Arrivo</b>; selezionando una riga di questo elenco si apre la stessa finestra.</p>`);
     if(!mk.length)return h+spOrd+`<div class="list"><p class="empty">Nessun pezzo da ordinare: il magazzino copre tutte le richieste.</p></div>`;
@@ -1400,28 +1409,34 @@ function vAssegnazioni(){
     mk.map(([k,n])=>{const [a,t,m]=k.split('|');return`<tr${m?'':` class="click" data-act="matRow" data-art="${esc(a)}" data-tg="${esc(t)}" tabindex="0" title="Aprire la finestra dell'articolo: ordinati, arrivo, giacenza"`}><td class="art">${esc(artLabel(a))}${m&&m!=='STANDARD'?' ('+esc(m.toLowerCase())+')':''}</td><td>${esc(t)}</td><td class="num">${n}</td></tr>`}).join('')+`</tbody></table></div>`;
   }
   h+=legenda(`<p>Per ogni richiesta aperta il programma propone un capo del magazzino, rispettando la taglia richiesta e senza ripetere un numero già presente nella squadra; quando possibile utilizza la maglia che un compagno di squadra deve sostituire. Le giacenze indicate in Magazzino tengono già conto di queste proposte.</p>
+    <p>Le <b>vendite da incassare</b> compaiono nel gruppo della squadra dell’atleta, prima delle richieste, finché con <b>Segna incassato</b> non si registra il pagamento: da quel momento escono dall’elenco e restano in Movimenti → Cassa.</p>
     <p><b>Consegna</b> registra la consegna del capo proposto. Se la taglia richiesta non è disponibile, <b>Altra taglia</b> consente di consegnarne una diversa, anche in via provvisoria. Le richieste nascono dal foglio delle squadre (in Squadre), dalla scheda dell'atleta oppure, nella prima configurazione, dal foglio Richieste in Impostazioni.</p>`,
     [['<span class="pill ok">pronta</span>','disponibile, pronta per la consegna'],
     ['<span class="pill bad">da ordinare</span>','giacenza insufficiente: il capo va ordinato'],
     ['<span class="pill">esclusa</span>','squadra o articolo fuori distribuzione, atleta non attivo o in eliminazione'],
-    ['<span class="pill">altra squadra</span>','atleta in due squadre: lo riceve una volta sola, con l’altra scheda']])+`
+    ['<span class="pill">altra squadra</span>','atleta in due squadre: lo riceve una volta sola, con l’altra scheda'],
+    ['<span class="pill bad">da incassare</span>','materiale venduto e non ancora pagato: resta qui finché non si segna l’incasso']])+`
   <div class="filters">
     <input type="search" id="qAss" placeholder="Cerca atleta" value="${esc(S.ui.aQ)}" data-bind="aQ" autocomplete="off">
     <select id="f_aTeam" data-bind="aTeam" aria-label="Squadra">${teamOptions(S.ui.aTeam,'Tutte le squadre')}</select>
-    <select id="f_aEsito" data-bind="aEsito" aria-label="Esito"><option value="">Tutti gli esiti</option>${[['OK','Pronte'],['MANCA','Da ordinare'],['ESCLUSA','Escluse o altra squadra']].map(([v,l])=>`<option value="${v}"${S.ui.aEsito===v?' selected':''}>${l}</option>`).join('')}</select>
+    <select id="f_aEsito" data-bind="aEsito" aria-label="Esito"><option value="">Tutti gli esiti</option>${[['OK','Pronte'],['MANCA','Da ordinare'],['ESCLUSA','Escluse o altra squadra'],['DAINC','Vendite da incassare']].map(([v,l])=>`<option value="${v}"${S.ui.aEsito===v?' selected':''}>${l}</option>`).join('')}</select>
     <select id="f_aArt" data-bind="aArt" aria-label="Articolo"><option value="">Tutti gli articoli</option>${arts.map(a=>`<option value="${esc(a)}"${S.ui.aArt===a?' selected':''}>${esc(artLabel(a))}</option>`).join('')}</select>
     <input type="text" id="f_nAss" class="filtroNum" maxlength="2" pattern="[0-9]*" placeholder="n. maglia" value="${esc(S.ui.nAss)}" data-bind="nAss" aria-label="Numero di maglia" inputmode="numeric">`;
   const nOk=ids.filter(rid=>D.prop[rid].esito==='OK').length;
-  h+=`<span class="quante">${ids.length} ${ids.length===1?'richiesta':'richieste'}${nOk?`, ${nOk} da consegnare`:''}</span></div>`;
-  if(!ids.length)return h+`<div class="list"><p class="empty">Nessuna richiesta con questi filtri.</p></div>`;
+  h+=`<span class="quante">${ids.length} ${ids.length===1?'richiesta':'richieste'}${nOk?`, ${nOk} da consegnare`:''}${vend.length?` · ${vend.length} ${vend.length===1?'vendita':'vendite'} da incassare`:''}</span></div>`;
+  if(!ids.length&&!vend.length)return h+`<div class="list"><p class="empty">${S.ui.aEsito==='DAINC'?'Nessuna vendita da incassare.':'Nessuna richiesta con questi filtri.'}</p></div>`;
   let cur=null,buf='';const flush=()=>{if(buf)h+=`<div class="list">${buf}</div>`;buf=''};
   // L'ordine del motore mette prima chi chiede un numero preciso, di qualunque
   // squadra: raggruppando cosi' le squadre comparivano due volte.
   const sqDi=rid=>{const a=S.atlete[S.richieste[rid].atletaId];return a?(D.teamIdx[a.squadra]??99):999};
-  ids=ids.map((rid,i)=>[rid,i]).sort((x,y)=>sqDi(x[0])-sqDi(y[0])||x[1]-y[1]).map(x=>x[0]);
-  for(const rid of ids){const a=S.atlete[S.richieste[rid].atletaId];const t=a?a.squadra:'—';
-    if(t!==cur){flush();cur=t;h+=`<div class="group-head"><h2>${esc(teamLabel(t))}</h2></div>`}
-    buf+=reqRow(rid,true)}
+  // In ogni squadra prima le vendite da incassare, poi le richieste.
+  const sqV=v=>{const a=v.atletaId?S.atlete[v.atletaId]:null;return a?(D.teamIdx[a.squadra]??99):999};
+  const voci=[...vend.map((v,i)=>({v,sq:sqV(v),o:-1000000+i,t:v.atletaId&&S.atlete[v.atletaId]?S.atlete[v.atletaId].squadra:''})),
+    ...ids.map((rid,i)=>({rid,sq:sqDi(rid),o:i,t:S.atlete[S.richieste[rid].atletaId]?S.atlete[S.richieste[rid].atletaId].squadra:''}))]
+    .sort((x,y)=>x.sq-y.sq||x.o-y.o);
+  for(const x of voci){const t=x.t||'—';
+    if(t!==cur){flush();cur=t;h+=`<div class="group-head"><h2>${t==='—'?'Atleti non più in archivio':esc(teamLabel(t))}</h2></div>`}
+    buf+=x.v?rigaVendita(x.v,true):reqRow(x.rid,true)}
   flush();return h;
 }
 
@@ -2301,9 +2316,9 @@ function vHome(){
   <div class="grigliaHome">
     ${riquadro('#squadre','Squadre',nSquadre,'lotti, ordine di distribuzione, foglio delle squadre')}
     ${riquadro('#squadre/riepilogo','Atleti',nAtleti,'dotazione di ogni atleta')}
-    ${riquadro('#assegnazioni','Assegnazioni',esiti.OK,`pronte da consegnare${esiti.MANCA?` \u00b7 <b>${esiti.MANCA} da ordinare</b>`:''}`,esiti.MANCA>0)}
+    ${riquadro('#assegnazioni','Assegnazioni',esiti.OK,`pronte da consegnare${esiti.MANCA?` \u00b7 <b>${esiti.MANCA} da ordinare</b>`:''}${daIncHome>0?` \u00b7 <b>${euro(daIncHome)} da incassare</b>`:''}`,esiti.MANCA>0||daIncHome>0)}
     ${riquadro('#magazzino','Magazzino',libere,`divise libere \u00b7 ${pezzi} ${pezzi===1?'pezzo':'pezzi'} di materiale${valHome.conCosto?` \u00b7 valore ${euro(valHome.totale)}`:''}`)}
-    ${riquadro('#movimenti','Movimenti',oggi,`${oggi===1?'registrato oggi':'registrati oggi'}${daIncHome>0?` · <b>${euro(daIncHome)} da incassare</b>`:''}`,daIncHome>0)}
+    ${riquadro('#movimenti','Movimenti',oggi,oggi===1?'registrato oggi':'registrati oggi')}
     ${riquadro('#impostazioni','Impostazioni','⚙','stagione, società, prima configurazione, copie di sicurezza')}
   </div>
   ${window.__APP&&nSquadre?`<div class="fogliHome"><span><b>Foglio delle squadre</b> · si scarica già compilato, si corregge o si porta in palestra, si ricarica</span>
@@ -2367,7 +2382,7 @@ function vManuale(){
     <p>In ogni schermata, tranne la pagina iniziale e il manuale, e nella scheda di ciascun atleta, la voce <b>Come funziona questa schermata</b> ne riassume l'uso e il significato dei colori.</p>
     <p><b>Squadre</b> — due schede. <i>Atleti</i>: una riga per squadra, con nome, numero di atleti, stato delle impostazioni e i pulsanti <b>Consegna o ritira a tutti</b>, <b>Scarica foglio</b> e <b>Impostazioni</b> (nome, lotto, numeri in comune, ordine di distribuzione, «in distribuzione» ed eliminazione, possibile solo per una squadra senza atleti); con poco spazio i pulsanti si accorciano in «A tutti», «Foglio» e ⚙; con <b>+</b> si visualizzano gli atleti, modificabili direttamente sulla riga, e con <b>Apri</b> si accede alla loro scheda. <i>Riepilogo</i>: in cima il grafico <b>Avanzamento della distribuzione</b> (per ogni squadra i pezzi già consegnati in questa stagione, le richieste pronte e quelle da ordinare, con la percentuale consegnata), sotto la dotazione attuale di ogni atleta e i numeri in uso in ciascuna squadra. Le due schede hanno gli stessi filtri (nome, squadra, numero di maglia) e gli stessi pulsanti <b>Aggiungi atleta</b> e <b>Aggiungi squadra</b>. Gli atleti la cui squadra non è più nell'elenco compaiono in fondo, con il pulsante per aggiungerla.</p>
     <p><b>Scheda dell'atleta</b> — divise, materiale e richieste dell'atleta, con i pulsanti <b>Consegna diretta</b>, <b>Nuova richiesta</b> e <b>Modifica atleta</b>. Ogni richiesta si modifica con ✎ e si elimina con ✕. Una nuova richiesta indica articolo e taglia e, per le divise, il tipo (divisa della squadra o maglia da libero) e l'eventuale numero desiderato; può riportare una nota. <b>Aggiungi e continua</b> registra la richiesta e lascia aperta la finestra per la successiva; lo stesso pulsante si trova in <b>Aggiungi divisa</b>.</p>
-    <p><b>Assegnazioni</b> — due schede. <i>Richieste</i>: le richieste aperte, raggruppate per squadra, con il capo proposto dal programma e i filtri per nome, squadra, esito, articolo e numero. <i>Da ordinare</i>: i pezzi da ordinare al fornitore, per articolo e taglia, al netto di quelli già ordinati. In alto, tre riquadri riportano quante richieste sono pronte, da ordinare ed escluse; il numero sulla scheda <i>Da ordinare</i> indica i pezzi da ordinare.</p>
+    <p><b>Assegnazioni</b> — due schede. <i>Richieste</i>: le richieste aperte, raggruppate per squadra, con il capo proposto dal programma e i filtri per nome, squadra, esito, articolo e numero. <i>Da ordinare</i>: i pezzi da ordinare al fornitore, per articolo e taglia, al netto di quelli già ordinati. Fra le richieste compaiono anche le <b>vendite da incassare</b>, con <b>Segna incassato</b>: restano finché il pagamento non è registrato, come una richiesta resta finché non è consegnata (filtro «Vendite da incassare» per vederle da sole). In alto, tre riquadri riportano quante richieste sono pronte, da ordinare ed escluse; il numero sulla scheda <i>Da ordinare</i> indica i pezzi da ordinare.</p>
     <p><b>Magazzino</b> — tre schede. <i>Divise</i>: le maglie una per una, per lotto e taglia (verde in magazzino, gialla in uso, tratteggiata da cambiare, azzurra prenotata; bianca se da libero, nera se di un lotto riservato); <b>Aggiungi divisa</b> inserisce un capo nuovo, <b>Aggiungi lotto</b> e <b>Modifica lotto</b> gestiscono i lotti e le squadre che li usano, <b>Taglie</b> apre la scala delle taglie delle divise, unica per tutti i lotti (l'articolo della divisa si gestisce da qui e non compare in Materiale). Il campo «n. maglia» cerca un numero; <b>Mostra anche le divise in uso</b> visualizza anche le maglie assegnate (in trasparenza). Un lotto senza maglie si può eliminare da <b>Modifica lotto</b>. In cima alla scheda sono segnalate le maglie che risultano due volte. Selezionando una maglia in magazzino, <b>Segna fuori uso</b> la lascia in magazzino (grigia e barrata) senza che venga mai assegnata, e <b>Rimetti in uso</b> la rende di nuovo assegnabile; <b>Dismetti</b> la toglie dal magazzino (si può annullare da Movimenti). <i>Materiale</i>: per ogni articolo e taglia sei valori: <i>totale</i> (in magazzino + in uso), <i>in uso</i> (i pezzi che atleti e staff hanno adesso), <i>in magazzino</i>, <i>prenotati</i>, <i>in arrivo</i> (ordinati al fornitore e non ancora arrivati), <i>magazzino finale</i> (in magazzino − prenotati − da ordinare + in arrivo). In magazzino e in arrivo sono gli stessi numeri di Storico e ordini. Ogni articolo può avere il <b>prezzo di vendita</b> e il <b>costo d'acquisto</b> (in <i>Modifica articolo</i>, oppure per tutti gli articoli con <b>Listino → Scarica / Carica</b>): accanto all'articolo e alla famiglia compare il <i>valore in magazzino</i> (pezzi in magazzino per costo d'acquisto), in Storico e ordini gli importi di arrivati, consegnati e da ordinare, e nella pagina iniziale il valore totale, divise comprese. Selezionando una riga si apre la finestra dell'articolo: in cima si sceglie <b>Arrivo</b>, <b>Inventario</b>, <b>Dismessi</b>, <b>Ordine</b> oppure <b>Sposta</b>, e sotto compaiono solo le caselle che servono, con un solo pulsante. <b>Sposta</b> passa dei pezzi a un'altra stagione dello stesso articolo: se la stagione non c'è ancora la crea il programma, con lo stesso nome, le sole taglie spostate e un codice nuovo, e in Materiale le stagioni compaiono una sotto l'altra nello stesso riquadro. I pezzi di una stagione diversa da quella in corso restano in magazzino e nei conti, ma non vengono proposti né consegnati; la spunta «Si può ancora consegnare» di ogni stagione si cambia da <b>Modifica articolo</b>. Lo spostamento si annulla da Movimenti e nello storico conta fra inventari e dismessi. <b>Aggiungi articolo</b>, in alto, crea un articolo; <b>Modifica articolo</b>, in fondo a destra sulla riga dell'articolo, ne cambia codice, famiglia, nome, stagione e taglie. Le taglie sono una riga ciascuna: cambiando il nome di una taglia la si rinomina dappertutto (pezzi in magazzino, richieste, movimenti e divise), dandole il nome di una taglia che esiste già le due si uniscono e le quantità si sommano; prima di scrivere viene salvata una copia e dall'esito la modifica si annulla. <b>Aggiungi taglia</b> ne crea una; con ✕ si toglie una taglia vuota (nessun pezzo, niente in arrivo, nessuna richiesta né divisa), i cui movimenti passati restano nel registro. Le taglie non più nell'elenco ma ancora usate compaiono tratteggiate, per poterle unire alla nuova. Le frecce ↑ ↓ cambiano l'ordine: l'ordine delle righe vale ovunque per quell'articolo (magazzino, richieste, fogli Excel); una taglia nuova si mette da sola al posto dell'ordine classico (XS, S, M, L…). Gli articoli di taglia unica mostrano i valori accanto al nome, senza tabella. In alto, <b>Riconto</b> scarica e ricarica il foglio per contare tutto il magazzino in una volta (vedi sotto). Eventuali incongruenze sono segnalate in cima alla scheda. <i>Storico e ordini</i>: i conti di ogni stagione e la proposta d'ordine per la successiva (vedi sotto).</p>
     <p><b>Movimenti</b> — il registro di consegne, rientri, arrivi e rettifiche, dal più recente; vengono mostrati gli ultimi 150, con il pulsante per visualizzarli tutti. La ricerca per atleta o articolo e il filtro per tipo restringono l'elenco; <b>Scarica il registro</b> salva tutti i movimenti in un foglio Excel. <b>Consegna a staff ed esterni</b> registra il materiale dato ad allenatori, dirigenti o esterni, o restituito da loro. La scheda <b>Cassa</b> riassume le vendite della stagione scelta: incassato (per metodo), da incassare, acquisti (gli arrivi per il costo d’acquisto) e saldo; elenca le vendite da incassare, con <b>Segna incassato</b>, e quelle incassate; <b>Scarica in Excel</b> salva le vendite in un foglio per il tesoriere.</p>
     <p><b>Vendite</b> — il materiale che una famiglia acquista oltre a quello fornito dalla società si registra dalla scheda dell’atleta con <b>Vendi</b>: uno o più articoli, con taglia, pezzi e prezzo per pezzo (proposto dal listino, modificabile), e il pagamento, incassato (contanti, bonifico, POS o altro) oppure da incassare. I pezzi venduti escono dal magazzino e non entrano nella dotazione dell’atleta, perché non si restituiscono; in Storico e ordini contano fra i consegnati, così la proposta d’ordine ne tiene conto. Una vendita si annulla da Movimenti o dalla Cassa. Il programma tiene un registro delle vendite: non emette ricevute né documenti fiscali, per i quali conviene sentire il commercialista.</p>
@@ -4148,6 +4163,10 @@ const NOVITA={
     testo:['Ogni articolo può avere il suo <b>prezzo di vendita</b> e il suo <b>costo d\'acquisto</b>, uno per uno in «Modifica articolo» oppure tutti insieme con <b>Listino</b> in Magazzino → Materiale. Accanto agli articoli compare il <b>valore in magazzino</b>.',
       'Il materiale in più che le famiglie acquistano si registra con <b>Vendi</b> sulla scheda dell\'atleta, anche più articoli insieme, incassato o da incassare. In Movimenti → <b>Cassa</b> ci sono incassi, crediti, acquisti e saldo, pronti da scaricare in Excel per il tesoriere.'],
     augurio:'Le maglie restano gratis per chi gioca: le felpe in più, un po\' meno.',pulsante:'Apriamo la cassa!'},
+  '1.1.1':{titolo:'Nessun conto lasciato indietro!',
+    testo:['Le vendite non ancora pagate ora restano in <b>Assegnazioni</b>, nel gruppo della squadra, proprio come le richieste da consegnare.',
+      'Con la <b>versione 1.1.1</b> basta premere <b>Segna incassato</b> quando arriva il pagamento, e la vendita esce dall\'elenco. Finché resta lì, nessuno se ne dimentica.'],
+    augurio:'Chi paga subito fa felice il tesoriere.',pulsante:'Ricevuto!'},
 };
 let _festaGuardata=false;
 async function festaVersione(){

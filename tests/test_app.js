@@ -580,6 +580,25 @@ const ASCOLTATI_A_PARTE=['legenda','modCampo','modSquadra'];
   ok(c.daIncassare===33&&c.incassato===0&&c.aperte.length===1,'in Cassa la vendita è da incassare (33 €)');
   w.location.hash='';w.eval('render()');await wait(80);
   ok(/da incassare/.test(w.document.getElementById('view').textContent),'la pagina iniziale ricorda quanto c\'è da incassare');
+  // le vendite da incassare restano in Assegnazioni finche' non si incassa
+  {w.location.hash='#assegnazioni';w.eval("S.ui.assTab='richieste';S.ui.aEsito='';S.ui.aTeam='';S.ui.aQ='';S.ui.aArt='';S.ui.nAss='';render()");await wait(100);
+   const btn=()=>w.document.querySelector(`#view [data-act="incassa"][data-id="${gid}"]`);
+   ok(!!btn(),'la vendita da incassare compare in Assegnazioni, con «Segna incassato»');
+   const T=store.atlete[aid].squadra;
+   const altra=w.eval('derive().perServire').map(x=>x.nome).find(n=>n!==T);
+   w.eval(`S.ui.aTeam=${JSON.stringify(altra)};render()`);await wait(60);
+   ok(!btn(),'filtrando un\'altra squadra non compare');
+   w.eval(`S.ui.aTeam=${JSON.stringify(T)};render()`);await wait(60);
+   ok(!!btn(),'filtrando la sua squadra sì');
+   w.eval("S.ui.aTeam='';S.ui.aEsito='DAINC';render()");await wait(60);
+   ok(!!btn()&&!w.document.querySelector('#view [data-act="consegna"]'),'il filtro «Vendite da incassare» mostra solo le vendite');
+   w.eval("S.ui.aEsito='OK';render()");await wait(60);
+   ok(!btn(),'con un esito delle richieste le vendite non compaiono');
+   w.eval("S.ui.aEsito='';render()");await wait(60);
+   w.location.hash='';w.eval('render()');await wait(60);
+   ok(/Assegnazioni[\s\S]*da incassare/.test([...w.document.querySelectorAll('.cartaHome')].map(x=>x.textContent).join('|').split('|').find(t=>/Assegnazioni/.test(t))||''),
+     'nella pagina iniziale il da incassare sta sul riquadro Assegnazioni');
+   w.location.hash='#assegnazioni';w.eval('render()');await wait(60);}
   w.location.hash='#movimenti';w.eval("S.ui.mvTab='cassa';render()");await wait(100);
   ok(!!w.document.querySelector('.cassaTot')&&!!w.document.querySelector(`[data-act="incassa"][data-id="${gid}"]`),'la scheda Cassa mostra i totali e la vendita da incassare');
   w.document.querySelector(`[data-act="incassa"][data-id="${gid}"]`).click();await wait(100);
@@ -588,6 +607,9 @@ const ASCOLTATI_A_PARTE=['legenda','modCampo','modSquadra'];
   c=w.eval(`riepilogoCassa(S.settings.stagione)`);
   ok(c.incassato===33&&c.daIncassare===0&&c.perMetodo.POS===33&&Object.values(store.movimenti).filter(m=>m.tipo==='VENDITA').every(m=>m.pagamento.stato==='incassato'),
     'segnata incassata con il POS: tutte le righe della vendita cambiano insieme');
+  w.location.hash='#assegnazioni';w.eval("S.ui.assTab='richieste';S.ui.aEsito='';render()");await wait(80);
+  ok(!w.document.querySelector(`#view [data-act="incassa"][data-id="${gid}"]`),'segnato l\'incasso, la vendita esce da Assegnazioni');
+  w.location.hash='#movimenti';
   // l'acquisto: un arrivo con il costo
   const arrivo=Object.keys(store.movimenti).length;
   store.movimenti.provaArrivoCassa={ts:Date.now(),data:'2026-11-17',tipo:'CARICO',articolo:art1,taglia:tg1,qta:4,stagione:store.settings.main.stagione,costoUnit:7};notify();await wait(150);
