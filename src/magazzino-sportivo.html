@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Magazzino</title>
+<title>STOCK-AZZO</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231C2430'/><path d='M11 6 5 8.5l1.7 5 2.3-.8V26h14V12.7l2.3.8 1.7-5L21 6a5 5 0 0 1-10 0Z' fill='%23F2C230'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -596,7 +596,7 @@ dialog.festa .dlg-actions{justify-content:center}
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#home"><span class="mark" id="mark" aria-hidden="true"></span>Magazzino</a>
+  <a class="brand" href="#home"><span class="mark" id="mark" aria-hidden="true"></span>STOCK-AZZO</a>
   <span class="societa" id="societa"></span>
   <span class="season" id="season"></span>
   <span class="sync" id="sync"><i></i><span>Collegamento…</span></span>
@@ -1014,7 +1014,7 @@ function render(){
   $('#season').textContent=S.settings?'Stagione '+S.settings.stagione:'';
   const soc=(S.settings&&S.settings.societa)||'';
   $('#societa').textContent=soc;
-  const titolo=soc?soc+' — Magazzino':'Magazzino';
+  const titolo=soc?soc+' — STOCK-AZZO':'STOCK-AZZO';
   if(document.title!==titolo)document.title=titolo;
   // Lo stemma e' un dato della societa', non del programma: sta
   // nell'archivio, non nel codice. Senza, si vede il segno del prodotto.
@@ -2309,8 +2309,8 @@ function vHome(){
 
   return `<div class="copertina">
     <span class="copertinaStemma">${logo?`<img src="${esc(logo)}" alt="">`:MARCHIO}</span>
-    ${soc?`<h1>${esc(soc)}</h1><p class="copertinaSub">Magazzino${D.set.stagione?` · ${esc(D.set.stagione)}`:''}</p>`
-      :`<h1>Magazzino</h1><p class="copertinaSub">${esc(D.set.stagione||'')}</p>`}
+    ${soc?`<h1>${esc(soc)}</h1><p class="copertinaSub">STOCK-AZZO${D.set.stagione?` · ${esc(D.set.stagione)}`:''}</p>`
+      :`<h1>STOCK-AZZO</h1><p class="copertinaSub">${esc(D.set.stagione||'')}</p>`}
   </div>
   ${inizio}
   <div class="grigliaHome">
@@ -2625,7 +2625,7 @@ function vImpostazioni(){
   <div class="filters corti"><input type="number" id="soglia" min="0" max="999" inputmode="numeric" value="${esc(sogliaScorta(D))}" aria-label="Soglia di avviso"><button type="button" class="btn" data-act="saveSoglia">Salva soglia</button></div>
   <h2>Pezzi in più negli ordini</h2><p class="sub">In Magazzino → Storico e ordini, la proposta per la stagione successiva aggiunge dei pezzi in più, per non restare senza, pari a questa percentuale dei pezzi consegnati (almeno un pezzo per le taglie usate). ${percScorta(D)>0?`Con il ${esc(percScorta(D))}% il magazzino non resta vuoto anche se la stagione successiva è fino al ${esc(percScorta(D))}% più intensa.`:'Con 0 la proposta non aggiunge pezzi in più: si ordina solo quanto distribuito.'}</p>
   <div class="filters corti"><input type="number" id="scortaOrd" min="0" max="300" inputmode="numeric" value="${esc(percScorta(D))}" aria-label="Percentuale dei pezzi in più"><button type="button" class="btn" data-act="saveScortaOrd">Salva percentuale</button></div>
-  <h2>Società</h2><p class="sub">Il nome e lo stemma compaiono in alto, accanto a «Magazzino», e il nome anche nel titolo della finestra. Sono salvati nell’archivio: il programma non appartiene a una società in particolare.</p>
+  <h2>Società</h2><p class="sub">Il nome e lo stemma compaiono in alto, accanto a «STOCK-AZZO», e il nome anche nel titolo della finestra. Sono salvati nell’archivio: il programma non appartiene a una società in particolare.</p>
   <div class="filters corti"><input type="text" id="soc" value="${esc(D.set.societa||'')}" placeholder="Nome della società" aria-label="Nome della società"><button type="button" class="btn" data-act="saveSoc">Salva nome</button></div>
   <div class="row-actions" style="margin-top:8px"><button type="button" class="btn" data-act="scegliLogo">${D.set.logo?'Cambia stemma…':'Carica lo stemma…'}</button>${D.set.logo?`<button type="button" class="btn ghost" data-act="togliLogo">Togli lo stemma</button>`:''}</div>
   ${window.__PROVA?`<h2>Versione di prova</h2><p class="sub">Questa copia salva i dati solo nel browser di questo computer. Il ripristino cancella le prove e torna ai dati iniziali.</p><div class="row-actions"><button type="button" class="btn danger" data-act="resetProva">Ripristina dati iniziali</button></div>`:''}
@@ -4167,6 +4167,10 @@ const NOVITA={
     testo:['Le vendite non ancora pagate ora restano in <b>Assegnazioni</b>, nel gruppo della squadra, proprio come le richieste da consegnare.',
       'Con la <b>versione 1.1.1</b> basta premere <b>Segna incassato</b> quando arriva il pagamento, e la vendita esce dall\'elenco. Finché resta lì, nessuno se ne dimentica.'],
     augurio:'Chi paga subito fa felice il tesoriere.',pulsante:'Ricevuto!'},
+  '1.1.2':{titolo:'Nuovo nome, stesso magazzino!',
+    testo:['Da oggi il programma si chiama <b>STOCK-AZZO</b>: il nome compare in alto e nella pagina iniziale.',
+      'Con la <b>versione 1.1.2</b> cambia solo il nome: archivio, maglie, borsoni e conti restano esattamente dove li avete lasciati.'],
+    augurio:'Un nome nuovo, ma i borsoni sono sempre quelli.',pulsante:'Mi piace!'},
 };
 let _festaGuardata=false;
 async function festaVersione(){
